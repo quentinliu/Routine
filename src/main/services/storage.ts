@@ -18,7 +18,7 @@ import {
 } from '../../shared/types';
 import { decryptSecret, encryptSecret } from '../util/cryptoBox';
 
-const SEARCH_PROVIDERS: SearchProvider[] = ['auto', 'bing', 'tavily'];
+const SEARCH_PROVIDERS: SearchProvider[] = ['auto', 'bing', 'baidu', 'tavily'];
 
 const SETTINGS_FILE = 'settings.json';
 const SESSIONS_FILE = 'sessions.json';

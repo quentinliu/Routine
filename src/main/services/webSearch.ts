@@ -2,6 +2,7 @@ import type { WebSearchResult } from '../../shared/types';
 import { getStorage } from './storage';
 
 const BING_ENDPOINT = 'cn.bing.com';
+const BAIDU_ENDPOINT = 'www.baidu.com';
 const TAVILY_ENDPOINT = 'api.tavily.com';
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -90,17 +91,75 @@ export async function bingSearch(
   return results;
 }
 
-type Engine = 'tavily' | 'bing';
+/**
+ * 抓取百度结果页：<div class="result ..."> 内 h3>a 为标题链接，摘要散落在
+ * c-abstract / summary-text_ / content-right_ 等容器（哈希后缀类名，按前缀匹配）。
+ * 结果 div 的 mu 属性存真实目标 URL，优先采用；百度自家内部链退回 h3>a 的跳转链接。
+ */
+export async function baiduSearch(
+  query: string,
+  maxResults: number
+): Promise<WebSearchResult[]> {
+  const url = `https://${BAIDU_ENDPOINT}/s?wd=${encodeURIComponent(query)}&rn=${Math.max(
+    maxResults,
+    10
+  )}`;
+  const res = await fetch(url, {
+    // Accept 头不可省略：缺失会被百度风控跳转「安全验证码-独立验证」页（实测 bisect 定位）
+    headers: {
+      'User-Agent': BROWSER_UA,
+      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const html = await res.text();
+  if (html.includes('安全验证') || html.includes('wappass')) {
+    throw new Error('触发百度安全验证页');
+  }
+
+  const results: WebSearchResult[] = [];
+  const seen = new Set<string>();
+  const blocks = html.split('class="result').slice(1);
+  for (const block of blocks) {
+    const linkMatch = block.match(/<h3[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!linkMatch) continue;
+    const title = stripTags(linkMatch[2]);
+    if (!title) continue;
+    // mu 真实 URL 优先；baidu.com 域下的 mu 是内部卡片页，退回 h3>a 跳转链接
+    const mu = block.match(/\smu="([^"]+)"/)?.[1];
+    let link = mu && /^https?:\/\//i.test(stripTags(mu)) ? stripTags(mu) : linkMatch[1];
+    if (/^https?:\/\/[^/]*baidu\.com(\/|$)/i.test(link)) link = linkMatch[1];
+    if (!/^https?:\/\//i.test(link) || seen.has(link)) continue;
+    seen.add(link);
+    const snippetMatch = block.match(
+      /class="[^"]*(?:c-abstract|summary-text_|content-right_)[^"]*"[^>]*>([\s\S]*?)<\/(?:span|div)>/i
+    );
+    results.push({
+      title,
+      url: link,
+      snippet: snippetMatch ? stripTags(snippetMatch[1]) : ''
+    });
+    if (results.length >= maxResults) break;
+  }
+  if (results.length === 0) throw new Error('结果页解析为空（可能触发安全验证页）');
+  return results;
+}
+
+type Engine = 'tavily' | 'bing' | 'baidu';
 
 const ENGINE_LABEL: Record<Engine, string> = {
   tavily: `Tavily (${TAVILY_ENDPOINT})`,
-  bing: `必应 (${BING_ENDPOINT})`
+  bing: `必应 (${BING_ENDPOINT})`,
+  baidu: `百度 (${BAIDU_ENDPOINT})`
 };
 
 type EngineFn = (query: string, maxResults: number) => Promise<WebSearchResult[]>;
 
 function engineByName(name: Engine, apiKey: string): EngineFn {
   if (name === 'tavily') return (query, maxResults) => tavilySearch(apiKey, query, maxResults);
+  if (name === 'baidu') return baiduSearch;
   return bingSearch;
 }
 
@@ -116,6 +175,7 @@ function autoChain(hasTavilyKey: boolean): Engine[] {
   const chain: Engine[] = [];
   if (lastGoodEngine) chain.push(lastGoodEngine);
   if (hasTavilyKey) chain.push('tavily');
+  chain.push('baidu');
   chain.push('bing');
   return [...new Set(chain)];
 }
@@ -133,7 +193,9 @@ export class WebSearchServiceImpl implements WebSearchService {
     const engines: Array<[Engine, EngineFn]> =
       search.provider === 'bing'
         ? [['bing', engineByName('bing', apiKey)]]
-        : autoChain(Boolean(apiKey)).map((name) => [name, engineByName(name, apiKey)]);
+        : search.provider === 'baidu'
+          ? [['baidu', engineByName('baidu', apiKey)]]
+          : autoChain(Boolean(apiKey)).map((name) => [name, engineByName(name, apiKey)]);
 
     return this.runChain(engines, maxResults)(query);
   }
