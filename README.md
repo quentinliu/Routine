@@ -8,7 +8,7 @@ Routine 是一个运行在 macOS 与 Windows 上的** AI 助手**桌面应用。
 - **主 Agent**：ReAct 循环 + 任务清单（todo）推进，云端走原生 function calling、本地模型自动降级文本协议
 - **文件 Agent**：本地文件索引与全文搜索（默认索引 `~/Desktop`、`~/Documents`、`~/Downloads`）
 - **系统 Agent**：操作系统级控制（快照、音量、亮度、暗色模式等），基于白名单操作集
-- **搜索 Agent**：联网搜索（必应免 Key 国内直连，Tavily 可选，自动回退链）
+- **搜索 Agent**：联网搜索（百度/必应免 Key 国内直连，Tavily 可选，自动回退链）
 - **浏览器 Agent**：基于 Playwright 的浏览器自动化，可用自然语言下达指令
 - **SSH Agent**：远程主机管理与命令执行（安全门确认）
 - **数据库 Agent**：MySQL / PostgreSQL 只读诊断与（经确认的）管理操作，主进程强制只读 SQL 守卫
@@ -137,7 +137,7 @@ npm test
 | LLM 模式 | `cloud`（云端）或 `local`（Ollama 本地） |
 | 云端 API | baseURL / apiKey / model（任意 OpenAI 兼容接口） |
 | Ollama | baseURL（默认 `http://localhost:11434`）/ model |
-| 搜索源 | `auto`（默认，Tavily → 必应自动回退）、`bing`（免 key 国内直连）、`tavily`（需 API Key） |
+| 搜索源 | `auto`（默认，Tavily → 百度 → 必应自动回退）、`baidu`（免 key 国内直连）、`bing`（免 key 国内直连）、`tavily`（需 API Key） |
 | 数据库 | MySQL / PostgreSQL 连接（设置 → 数据库），供数据库 Agent 诊断使用 |
 | SSH 主机 | 远程主机地址与凭据，供 SSH Agent 执行远程命令 |
 | Skills | 技能启停（设置 → Skills），内置 MySQL/PostgreSQL 运维技能，可从文件夹安装用户技能 |
