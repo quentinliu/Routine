@@ -469,12 +469,13 @@ export function SettingsView() {
                         update({
                           search: {
                             ...form.search,
-                            provider: e.target.value as 'auto' | 'bing' | 'tavily'
+                            provider: e.target.value as 'auto' | 'bing' | 'baidu' | 'tavily'
                           }
                         })
                       }
                     >
-                      <option value="auto">自动（推荐：Tavily → 必应）</option>
+                      <option value="auto">自动（推荐：Tavily → 百度 → 必应）</option>
+                      <option value="baidu">百度（免 Key，国内直连）</option>
                       <option value="bing">必应（免 Key，国内直连）</option>
                       <option value="tavily">仅 Tavily（需 API Key）</option>
                     </select>
