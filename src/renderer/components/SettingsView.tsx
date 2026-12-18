@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CloudProfile, Settings, ThemeMode } from '../../shared/types';
+import { ZHIPU_BASE_URL } from '../../shared/types';
 import type { JSX } from 'react';
 import type { CloudPreset } from '../lib/cloudPresets';
 import { CLOUD_PRESETS, matchPreset } from '../lib/cloudPresets';
@@ -372,7 +373,7 @@ export function SettingsView() {
                     <input
                       value={editingProfile.label}
                       onChange={(e) => patchProfile(editingProfile.id, { label: e.target.value })}
-                      placeholder="如 DeepSeek · deepseek-chat"
+                      placeholder="如 DeepSeek · deepseek-flash"
                     />
                   </label>
                   <div className="preset-row" role="group" aria-label="云端服务预设">
@@ -395,7 +396,7 @@ export function SettingsView() {
                     <input
                       value={editingProfile.baseURL}
                       onChange={(e) => patchProfile(editingProfile.id, { baseURL: e.target.value })}
-                      placeholder="https://open.bigmodel.cn/api/paas/v4"
+                      placeholder={ZHIPU_BASE_URL}
                     />
                   </label>
                   <label className="field">
@@ -429,7 +430,7 @@ export function SettingsView() {
                       value={editingProfile.model}
                       onChange={(e) => patchProfile(editingProfile.id, { model: e.target.value })}
                       list="cloud-model-options"
-                      placeholder={activePreset?.models[0] ?? 'glm-4.6'}
+                      placeholder={activePreset?.models[0] ?? 'glm-5.4'}
                     />
                     <datalist id="cloud-model-options">
                       {(activePreset?.models ?? []).map((m) => (

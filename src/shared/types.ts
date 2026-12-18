@@ -79,12 +79,15 @@ export interface Settings {
 }
 
 // indexDirs 中的 "~" 由主进程在读取后展开为 os.homedir()
+// 唯一来源：默认档案与渲染层预设共用（U17，见 CONTRACTS.md 变更记录）
+export const ZHIPU_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
+
 const DEFAULT_CLOUD_PROFILE: CloudProfile = {
   id: 'default',
-  label: '智谱 GLM · glm-4.6',
-  baseURL: 'https://open.bigmodel.cn/api/paas/v4',
+  label: '智谱 GLM · glm-5.4',
+  baseURL: ZHIPU_BASE_URL,
   apiKey: '',
-  model: 'glm-4.6'
+  model: 'glm-5.4'
 };
 
 export const DEFAULT_SETTINGS: Settings = {

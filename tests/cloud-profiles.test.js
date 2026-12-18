@@ -6,6 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { initStorage, getStorage } = require('../dist-main/main/services/storage.js');
+const { DEFAULT_SETTINGS } = require('../dist-main/shared/types.js');
+const { CLOUD_PRESETS, matchPreset } = require('../dist-main/renderer/lib/cloudPresets.js');
 
 function withTmp(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'routine-cloud-profiles-'));
@@ -66,4 +68,11 @@ test('storage：已有 cloudProfiles 原样保留，activeCloudId 失效归一�
     writeSettingsFile(dir, { cloudProfiles: profiles, activeCloudId: 'b' });
     assert.strictEqual(getStorage().loadSettings().activeCloudId, 'b');
   });
+});
+
+test('cloudPresets：智谱预设与默认档案 baseURL 同源（U17，防多处硬编码漂移）', () => {
+  const zhipu = CLOUD_PRESETS.find((p) => p.id === 'zhipu');
+  assert.ok(zhipu, '预设清单中存在 id=zhipu');
+  assert.strictEqual(zhipu.baseURL, DEFAULT_SETTINGS.cloudProfiles[0].baseURL);
+  assert.strictEqual(matchPreset(DEFAULT_SETTINGS.cloudProfiles[0].baseURL)?.id, 'zhipu');
 });
