@@ -34,3 +34,6 @@ Thumbs.db
 
 # OpenCode 会话状态
 .omo/
+
+# CodeBuddy 会话产物
+.codebuddy/
