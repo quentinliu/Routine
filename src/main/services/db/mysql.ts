@@ -24,7 +24,7 @@ export class MySqlAdapter implements DbAdapter {
         password: ds.password,
         database: ds.database || undefined,
         connectTimeout: timeoutMs,
-        ssl: ds.ssl ? { rejectUnauthorized: false } : undefined,
+        ssl: ds.ssl ? { rejectUnauthorized: !ds.sslInsecure } : undefined,
         supportBigNumbers: true
       });
     } catch (err) {

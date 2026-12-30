@@ -338,6 +338,8 @@ export interface DatasourceConfig {
   password: string;
   database?: string;
   ssl?: boolean;
+  /** SSL 开启时跳过证书校验（自签名/内网 CA 的显式退出项；默认严格校验） */
+  sslInsecure?: boolean;
   enabled: boolean;
   timeoutMs?: number;
 }

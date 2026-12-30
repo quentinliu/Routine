@@ -20,7 +20,7 @@ export class PostgresAdapter implements DbAdapter {
         user: ds.user,
         password: ds.password,
         database: ds.database || undefined,
-        ssl: ds.ssl ? { rejectUnauthorized: false } : undefined,
+        ssl: ds.ssl ? { rejectUnauthorized: !ds.sslInsecure } : undefined,
         connectionTimeoutMillis: timeoutMs,
         statement_timeout: timeoutMs
       });

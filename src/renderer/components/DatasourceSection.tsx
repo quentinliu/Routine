@@ -14,6 +14,7 @@ type FormState = {
   password: string;
   database: string;
   ssl: boolean;
+  sslInsecure: boolean;
   enabled: boolean;
   timeoutMs: number;
 };
@@ -28,6 +29,7 @@ const EMPTY_FORM: FormState = {
   password: '',
   database: '',
   ssl: false,
+  sslInsecure: false,
   enabled: true,
   timeoutMs: 10000
 };
@@ -43,6 +45,7 @@ function toForm(ds: DatasourceConfig): FormState {
     password: '',
     database: ds.database ?? '',
     ssl: ds.ssl ?? false,
+    sslInsecure: ds.sslInsecure ?? false,
     enabled: ds.enabled,
     timeoutMs: ds.timeoutMs ?? 10000
   };
@@ -79,6 +82,7 @@ export function DatasourceSection() {
       password: form.password,
       database: form.database.trim() || undefined,
       ssl: form.ssl,
+      sslInsecure: form.sslInsecure,
       enabled: form.enabled,
       timeoutMs: Number(form.timeoutMs) || undefined
     };
@@ -254,6 +258,14 @@ export function DatasourceSection() {
               >
                 SSL {form.ssl ? '开' : '关'}
               </button>
+              {form.ssl && (
+                <button
+                  className={`seg-btn ${form.sslInsecure ? 'active' : ''}`}
+                  onClick={() => update({ sslInsecure: !form.sslInsecure })}
+                >
+                  跳过证书校验 {form.sslInsecure ? '开' : '关'}
+                </button>
+              )}
               <button
                 className={`seg-btn ${form.enabled ? 'active' : ''}`}
                 onClick={() => update({ enabled: !form.enabled })}
