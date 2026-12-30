@@ -16,9 +16,9 @@
     "start": "npm run compile:main && electron .",
     "dev": "node scripts/dev.js",
     "login:oceanbase": "node scripts/login-oceanbase.js",
-    "package": "npm run compile:main && npm run build && node scripts/builder.js --mac",
-    "package:win": "npm run compile:main && npm run build && node scripts/builder.js --win",
-    "package:all": "npm run compile:main && npm run build && node scripts/builder.js --mac --win"
+    "package": "npm run compile:main && npm run build && node scripts/builder.js --mac --publish never",
+    "package:win": "npm run compile:main && npm run build && node scripts/builder.js --win --publish never",
+    "package:all": "npm run compile:main && npm run build && node scripts/builder.js --mac --win --publish never"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
