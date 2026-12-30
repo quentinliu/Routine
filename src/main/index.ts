@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme } from 'electron';
+import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import path from 'node:path';
 import { registerIpc, setMainWindow } from './ipc';
 import { createTray } from './tray';
@@ -37,6 +37,35 @@ function createWindow(): void {
   );
 
   const devMode = process.env.ROUTINE_DEV === '1' && !app.isPackaged;
+
+  // 导航白名单：生产只放行本地 dist-renderer 产物，开发放行 Vite dev server。
+  // 渲染层携带 contextBridge API，一旦被诱导跳到外部页面即等于把全套 IPC 交给攻击者。
+  const rendererRoot = path.resolve(__dirname, '..', '..', 'dist-renderer') + path.sep;
+  const isAllowedUrl = (url: string): boolean => {
+    try {
+      const u = new URL(url);
+      if (devMode) {
+        return u.protocol === 'http:' && u.host === 'localhost:5173';
+      }
+      return (
+        u.protocol === 'file:' &&
+        path.resolve(decodeURIComponent(u.pathname)).startsWith(rendererRoot)
+      );
+    } catch {
+      return false;
+    }
+  };
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    if (isAllowedUrl(url)) return;
+    e.preventDefault();
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.session.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+
   if (devMode) {
     void mainWindow.loadURL('http://localhost:5173');
   } else {
