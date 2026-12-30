@@ -121,12 +121,17 @@ export class StorageService {
           }
         ]
       : [];
-    const cloudProfiles =
+    const selectedProfiles =
       saved.cloudProfiles && saved.cloudProfiles.length > 0
         ? saved.cloudProfiles
         : migrated.length > 0
           ? migrated
           : [DEFAULT_SETTINGS.cloudProfiles[0]];
+    // apiKey 落盘加密：读取时统一解密；非 enc: 值原样透传（兼容旧明文档案）
+    const cloudProfiles = selectedProfiles.map((p) => ({
+      ...p,
+      apiKey: decryptSecret(typeof p.apiKey === 'string' ? p.apiKey : '')
+    }));
     const activeCloudId = cloudProfiles.some((p) => p.id === saved.activeCloudId)
       ? (saved.activeCloudId as string)
       : cloudProfiles[0].id;
@@ -138,7 +143,7 @@ export class StorageService {
       ollama: { ...DEFAULT_SETTINGS.ollama, ...(saved.ollama ?? {}) },
       search: {
         provider,
-        tavilyApiKey: saved.search?.tavilyApiKey ?? DEFAULT_SETTINGS.search.tavilyApiKey
+        tavilyApiKey: decryptSecret(saved.search?.tavilyApiKey ?? DEFAULT_SETTINGS.search.tavilyApiKey)
       },
       indexDirs: saved.indexDirs?.length ? saved.indexDirs : DEFAULT_SETTINGS.indexDirs,
       excludeGlobs: saved.excludeGlobs?.length ? saved.excludeGlobs : DEFAULT_SETTINGS.excludeGlobs,
@@ -176,7 +181,20 @@ export class StorageService {
         { ...c, password: encryptSecret(c.password) }
       ])
     );
-    this.writeJson(SETTINGS_FILE, { ...settings, siteCredentials: credentials });
+    // apiKey/tavilyApiKey 与站点密码同等待遇：落盘加密，内存态保持明文
+    const cloudProfiles = (settings.cloudProfiles ?? []).map((p) => ({
+      ...p,
+      apiKey: encryptSecret(p.apiKey ?? '')
+    }));
+    this.writeJson(SETTINGS_FILE, {
+      ...settings,
+      cloudProfiles,
+      search: {
+        ...settings.search,
+        tavilyApiKey: encryptSecret(settings.search?.tavilyApiKey ?? '')
+      },
+      siteCredentials: credentials
+    });
   }
 
   listSessions(): ChatSession[] {
@@ -239,14 +257,19 @@ export class StorageService {
     const saved = this.readJson<SshHostConfig[]>(SSH_HOSTS_FILE, []);
     return (Array.isArray(saved) ? saved : []).map((h) => ({
       ...h,
-      password: decryptSecret(h.password ?? '')
+      password: decryptSecret(h.password ?? ''),
+      passphrase: decryptSecret(h.passphrase ?? '')
     }));
   }
 
   saveSshHosts(list: SshHostConfig[]): void {
     this.writeJson(
       SSH_HOSTS_FILE,
-      list.map((h) => ({ ...h, password: encryptSecret(h.password ?? '') }))
+      list.map((h) => ({
+        ...h,
+        password: encryptSecret(h.password ?? ''),
+        passphrase: encryptSecret(h.passphrase ?? '')
+      }))
     );
   }
 

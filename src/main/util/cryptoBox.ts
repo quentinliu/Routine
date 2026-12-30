@@ -25,10 +25,19 @@ function safeStorageApi(): SafeStorageApi | null {
   return null;
 }
 
+let warnedPlaintextFallback = false;
+
 export function encryptSecret(plain: string): string {
   if (!plain || plain.startsWith(PREFIX)) return plain;
   const api = safeStorageApi();
-  if (!api) return plain;
+  if (!api) {
+    // Electron 外环境（单测等）：明文回退保留可用性，但必须可被察觉，不允许静默
+    if (!warnedPlaintextFallback) {
+      warnedPlaintextFallback = true;
+      console.warn('[cryptoBox] safeStorage 不可用，凭据将以明文保存');
+    }
+    return plain;
+  }
   try {
     return PREFIX + api.encryptString(plain).toString('base64');
   } catch (err) {

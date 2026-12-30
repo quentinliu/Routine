@@ -76,3 +76,43 @@ test('cloudPresets：智谱预设与默认档案 baseURL 同源（U17，防多�
   assert.strictEqual(zhipu.baseURL, DEFAULT_SETTINGS.cloudProfiles[0].baseURL);
   assert.strictEqual(matchPreset(DEFAULT_SETTINGS.cloudProfiles[0].baseURL)?.id, 'zhipu');
 });
+
+test('storage：apiKey/tavily/siteCredentials 存取往返（U20；node 环境 safeStorage 缺失回退明文）', () => {
+  return withTmp((dir) => {
+    const s = getStorage().loadSettings();
+    s.cloudProfiles = [
+      { id: 'a', label: 'A', baseURL: 'https://a.example', apiKey: 'sk-test-123', model: 'm' }
+    ];
+    s.activeCloudId = 'a';
+    s.search = { provider: 'auto', tavilyApiKey: 'tvly-456' };
+    s.siteCredentials = { 'example.com': { username: 'u', password: 'pw-789' } };
+    getStorage().saveSettings(s);
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'));
+    assert.ok(!String(raw.cloudProfiles[0].apiKey).startsWith('enc:'));
+    const loaded = getStorage().loadSettings();
+    assert.strictEqual(loaded.cloudProfiles[0].apiKey, 'sk-test-123');
+    assert.strictEqual(loaded.search.tavilyApiKey, 'tvly-456');
+    assert.strictEqual(loaded.siteCredentials['example.com'].password, 'pw-789');
+  });
+});
+
+test('storage：ssh password/passphrase 存取往返（U20；落盘经 cryptoBox，electron 外回退明文）', () => {
+  return withTmp(() => {
+    getStorage().saveSshHosts([
+      {
+        id: 'h1',
+        name: 'web',
+        host: '10.0.0.5',
+        port: 22,
+        user: 'root',
+        authType: 'password',
+        password: 's3cret',
+        passphrase: 'pp-key',
+        enabled: true
+      }
+    ]);
+    const hosts = getStorage().loadSshHosts();
+    assert.strictEqual(hosts[0].password, 's3cret');
+    assert.strictEqual(hosts[0].passphrase, 'pp-key');
+  });
+});
