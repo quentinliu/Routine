@@ -26,6 +26,12 @@ jobs:
             artifact_paths: |
               release/*.dmg
               release/*.zip
+          - platform: Windows
+            os: windows-latest
+            package_script: package:win
+            artifact_name: windows-installers
+            artifact_paths: |
+              release/*.exe
 
     runs-on: ${{ matrix.os }}
     env:
@@ -85,7 +91,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           shopt -s nullglob
-          assets=(artifacts/*.dmg artifacts/*.zip)
+          assets=(artifacts/*.dmg artifacts/*.zip artifacts/*.exe)
 
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::No release assets were downloaded."
