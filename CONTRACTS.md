@@ -52,6 +52,8 @@
 
 > - 2026-12-18 · U19 预设数据扩展（智谱 GLM Coding Plan 专属端点），用户批准：`cloudPresets.ts` 追加预设 `zhipu-coding`（label「智谱 GLM Coding」，baseURL `https://open.bigmodel.cn/api/coding/paas/v4`，OpenAI Chat Completion 协议，models 与标准端点一致为 glm-5.4/glm-5.3/glm-5.3-flash，keyUrl 指向套餐页 glm-coding）。依据官方文档：Coding Plan 仅限套餐端点消耗套餐额度，且 2026-10-16 起套餐 Key 与标准 API Key 分类管理互不通用，故独立预设项供用户显式选择；默认档案仍为标准端点不变。类型与 IPC 不变
 
+> - 2026-12-30 · U20 安全加固（依赖升级 / TLS 校验 / 导航防护 / 凭据加密扩面），用户批准：`npm audit fix` 将 `mysql2` ^3.24.2 → 3.27.0（GHSA-f763-mv98-7rv9 SQL 注入）并清理运行时与构建链多项漏洞，剩余 8 项位于 electron-builder 依赖链（修复需降级主版本，暂缓）；`DatasourceConfig` **追加** 可选 `sslInsecure`——SSL 开启时默认校验证书（`rejectUnauthorized: !sslInsecure`，mysql.ts / postgres.ts 两处），自签名/内网 CA 场景在数据源表单「跳过证书校验」开关显式退出；`src/main/index.ts` 补齐导航防护——`will-navigate` 白名单（生产仅放行 `dist-renderer` 本地 file 产物、开发仅 `localhost:5173`，http(s) 外链转交系统浏览器）、`setWindowOpenHandler` 拒绝一切新窗口（http(s) 转系统浏览器）、`setPermissionRequestHandler` 全量拒绝；storage 落盘加密范围扩大到 `cloudProfiles[].apiKey`、`search.tavilyApiKey`、`ssh-hosts[].passphrase`（沿用 `cryptoBox` 的 `enc:` 前缀 safeStorage 方案与明文透传兼容路径；Electron 外环境回退明文时告警一次）。IPC 通道、`redact.ts` 约定与持久化文件名均不变
+
 ## 目录所有权
 
 | 代理 | 可写目录/文件 | 职责 |
