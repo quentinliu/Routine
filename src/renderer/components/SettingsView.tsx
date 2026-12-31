@@ -13,7 +13,7 @@ import { SkillsSection } from './SkillsSection';
 
 type HealthState = { cloud: boolean; local: boolean } | null;
 
-type CategoryId = 'models' | 'appearance' | 'automation' | 'db' | 'ssh' | 'skills' | 'mcp';
+type CategoryId = 'models' | 'appearance' | 'automation' | 'memory' | 'db' | 'ssh' | 'skills' | 'mcp';
 
 const THEMES: { id: ThemeMode; label: string; desc: string }[] = [
   { id: 'system', label: '跟随系统', desc: '随操作系统自动切换' },
@@ -54,6 +54,18 @@ const CATEGORY_ICONS: Record<CategoryId, JSX.Element> = {
         strokeLinejoin="round"
       />
       <path d="M8 12.2h5M8 15h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+  memory: (
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden>
+      <path
+        d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v15l-7.5-4.3L4.5 20V5A1.5 1.5 0 0 1 6 3.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 8h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   ),
   ssh: (
@@ -108,6 +120,7 @@ const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'models', label: '模型服务' },
   { id: 'appearance', label: '外观' },
   { id: 'automation', label: '文件与自动化' },
+  { id: 'memory', label: '长期记忆' },
   { id: 'db', label: '数据库' },
   { id: 'ssh', label: 'SSH 主机' },
   { id: 'skills', label: 'Skills' },
@@ -136,7 +149,7 @@ export function SettingsView() {
   const setNotice = useAppStore((s) => s.setNotice);
 
   useEffect(() => {
-    if (active === 'automation' && memoryText === null) {
+    if (active === 'memory' && memoryText === null) {
       void api
         .memoryGet()
         .then(setMemoryText)
@@ -624,33 +637,6 @@ export function SettingsView() {
                   </label>
                 </section>
                 <section>
-                  <h4>长期记忆</h4>
-                  <label className="field">
-                    <span>
-                      跨会话记忆（Agent 经 memory.write 追加；注入提示词上限 4000 字符，总量上限
-                      8000）
-                    </span>
-                    <textarea
-                      rows={6}
-                      value={memoryText ?? ''}
-                      onChange={(e) => setMemoryText(e.target.value)}
-                      placeholder="（空）"
-                    />
-                  </label>
-                  <div className="index-row">
-                    <button
-                      className="btn-secondary"
-                      disabled={memoryText === null}
-                      onClick={() => void saveMemory()}
-                    >
-                      保存记忆
-                    </button>
-                    {memoryText !== null && (
-                      <span className="index-status">{memoryText.length} / 8000 字符</span>
-                    )}
-                  </div>
-                </section>
-                <section>
                   <h4>安全与审计</h4>
                   <p className="field-hint">
                     工具风险级覆盖：medium/high 执行前弹确认，safe 自动执行；基线为 high
@@ -693,6 +679,44 @@ export function SettingsView() {
                   </div>
                 </section>
               </>
+            )}
+
+            {active === 'memory' && (
+              <section>
+                <h4>长期记忆</h4>
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    checked={form.memory?.enabled ?? true}
+                    onChange={(e) => update({ memory: { enabled: e.target.checked } })}
+                  />
+                  <span>启用长期记忆（Agent 可写入记忆，并在对话中参考跨会话记忆）</span>
+                </label>
+                <label className="field">
+                  <span>
+                    跨会话记忆（Agent 经 memory.write 追加；注入提示词上限 4000 字符，总量上限
+                    8000）
+                  </span>
+                  <textarea
+                    rows={6}
+                    value={memoryText ?? ''}
+                    onChange={(e) => setMemoryText(e.target.value)}
+                    placeholder="（空）"
+                  />
+                </label>
+                <div className="index-row">
+                  <button
+                    className="btn-secondary"
+                    disabled={memoryText === null}
+                    onClick={() => void saveMemory()}
+                  >
+                    保存记忆
+                  </button>
+                  {memoryText !== null && (
+                    <span className="index-status">{memoryText.length} / 8000 字符</span>
+                  )}
+                </div>
+              </section>
             )}
 
             {active === 'ssh' && <SshSection />}
