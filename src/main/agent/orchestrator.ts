@@ -19,7 +19,7 @@ import type { SkillRegistry } from '../skills/registry';
 import type { SafetyGate } from './safety';
 import type { ToolRegistry } from './tools/registry';
 import { approvalErrorCode } from './tools/registry';
-import type { ApprovalInfo, ToolContext } from './tools/types';
+import type { ApprovalInfo, ToolContext, ToolDefinition } from './tools/types';
 import type { AgentLoopStrategy, LoopCall, LoopObservation } from './loop/types';
 import type { PromptStrategyId } from './prompt/registry';
 import { createPromptRegistry, answerSystemPrompt } from './prompt/sections';
@@ -336,12 +336,24 @@ export class Orchestrator {
       .join('\n');
   }
 
+  /** 长期记忆功能开关（关闭 = 不注入快照，也不暴露 memory.write 工具） */
+  private memoryEnabled(): boolean {
+    return this.deps.router.settings?.memory?.enabled !== false;
+  }
+
   /** 长期记忆块；无记忆返回空串（避免空占位撑出无意义的快照消息） */
   private memoryBlock(): string {
+    if (!this.memoryEnabled()) return '';
     const raw = getMemoryStore().load().trim();
     if (!raw) return '';
     const text = raw.length > 4000 ? `${raw.slice(0, 4000)}\n…（已截断）` : raw;
     return `长期记忆（跨会话保留的用户偏好与项目背景，供参考）：\n${text}`;
+  }
+
+  /** 有效工具清单：记忆功能关闭时隐藏 memory.write，模型看不到也调不到 */
+  private activeTools(): ToolDefinition[] {
+    const all = this.deps.registry.all();
+    return this.memoryEnabled() ? all : all.filter((d) => d.name !== 'memory.write');
   }
 
   /**
@@ -463,7 +475,7 @@ export class Orchestrator {
   }
 
   private assemblePrompt(strategy: PromptStrategyId): string {
-    return this.prompts.assemble(strategy, this.deps.registry.all(), this.promptVars());
+    return this.prompts.assemble(strategy, this.activeTools(), this.promptVars());
   }
 
   /** 文本协议系统提示词（兼容既有调用与测试） */
@@ -802,7 +814,7 @@ export class Orchestrator {
     const messages: LLMChatMessage[] = this.historyMessages(history);
     messages.push({ role: 'user', content: text });
 
-    const tools = this.deps.registry.all();
+    const tools = this.activeTools();
     const steps = this.maxSteps();
     let strategy = this.pickStrategy();
     const failState = { key: null as string | null, count: 0 };

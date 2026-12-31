@@ -316,6 +316,36 @@ test('任务内记忆写入：系统提示词逐字节不变，快照紧随刷�
     assert.ok(!second.system.includes('偏好：回答简短'));
   }));
 
+test('记忆关闭：memory.write 隐藏，快照不注入记忆内容', () =>
+  withTmp(async () => {
+    getMemoryStore().append('偏好：回答用中文');
+    const provider = scriptedProvider(['{"thought":"直接答","action":null,"final":"好的"}']);
+    const orch = new Orchestrator({
+      router: {
+        settings: { memory: { enabled: false }, providerMode: 'cloud' },
+        getActive: async () => provider
+      },
+      safety: new SafetyGate(),
+      registry: makeRegistry([])
+    });
+
+    assert.ok(!orch.planningSystem().includes('memory.write'), '文本协议工具清单不应出现 memory.write');
+
+    await orch.handleUserMessage('ses-mem-off', '随便聊聊', () => {});
+
+    const req = provider.requests[0];
+    assert.ok(
+      !req.tools.some((t) => t.function.name === 'memory.write'),
+      'FC 请求 tools 不应包含 memory.write'
+    );
+    assert.ok(
+      !req.messages.some(
+        (m) => typeof m.content === 'string' && m.content.includes('偏好：回答用中文')
+      ),
+      '关闭后记忆内容不进入任何消息'
+    );
+  }));
+
 test('快照为空时不追加消息', () =>
   withTmp(async () => {
     const provider = scriptedProvider(['{"thought":"直接答","action":null,"final":"好的"}']);
