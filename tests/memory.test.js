@@ -10,6 +10,7 @@ const {
   getMemoryStore,
   MEMORY_LIMITS
 } = require('../dist-main/main/services/memory.js');
+const { initStorage, getStorage } = require('../dist-main/main/services/storage.js');
 
 function withTmp(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'routine-memory-'));
@@ -20,6 +21,26 @@ function withTmp(fn) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+function withSettings(settings, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'routine-memory-settings-'));
+  initStorage(dir);
+  try {
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify(settings));
+    return fn(getStorage().loadSettings());
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('storage：memory 开关归一化——缺省开启，false 保留', () => {
+  withSettings({}, (s) => {
+    assert.strictEqual(s.memory.enabled, true);
+  });
+  withSettings({ memory: { enabled: false } }, (s) => {
+    assert.strictEqual(s.memory.enabled, false);
+  });
+});
 
 test('memory：空加载、追加、保存回读与清空', () => {
   withTmp(() => {

@@ -76,6 +76,8 @@ export interface Settings {
   riskOverrides?: Record<string, 'safe' | 'medium' | 'high'>;
   /** 界面主题；缺省 system（M5 契约批准 2026-10-25） */
   appearance?: { theme: ThemeMode };
+  /** 长期记忆开关；缺省 enabled: true，关闭后 Agent 不写入也不注入记忆 */
+  memory?: { enabled: boolean };
 }
 
 // indexDirs 中的 "~" 由主进程在读取后展开为 os.homedir()
@@ -107,7 +109,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scheduler: { maxConcurrent: 1 },
   siteCredentials: {},
   agent: { maxSteps: 12 },
-  appearance: { theme: 'system' }
+  appearance: { theme: 'system' },
+  memory: { enabled: true }
 };
 
 export interface ChatMessage {

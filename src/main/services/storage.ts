@@ -170,6 +170,9 @@ export class StorageService {
           saved.appearance?.theme === 'system'
             ? saved.appearance.theme
             : 'system'
+      },
+      memory: {
+        enabled: saved.memory?.enabled !== false
       }
     };
   }
